@@ -19,6 +19,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.glassmap
+        PRODUCT_NAME: GlassMap
         TARGETED_DEVICE_FAMILY: "1,2"
   GlassMap-macOS:
     type: application
@@ -27,5 +28,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.glassmap
+        PRODUCT_NAME: GlassMap
         CODE_SIGN_ENTITLEMENTS: Config/GlassMap.entitlements
         ENABLE_HARDENED_RUNTIME: YES
