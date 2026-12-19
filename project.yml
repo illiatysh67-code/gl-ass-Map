@@ -1,0 +1,31 @@
+name: GlassMap
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+    macOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "gl(ass) map uses your location to center the map and calculate directions."
+targets:
+  GlassMap-iOS:
+    type: application
+    platform: iOS
+    sources: [GlassMap]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.glassmap
+        TARGETED_DEVICE_FAMILY: "1,2"
+  GlassMap-macOS:
+    type: application
+    platform: macOS
+    sources: [GlassMap]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.glassmap
+        CODE_SIGN_ENTITLEMENTS: Config/GlassMap.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
