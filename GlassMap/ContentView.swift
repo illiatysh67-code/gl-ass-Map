@@ -56,6 +56,7 @@ struct ContentView: View {
             MapCanvas(controller: controller)
                 .ignoresSafeArea()
 
+            // Top layer: search bar, chips and results (or the navigation banner).
             VStack(spacing: 10) {
                 if panel == .navigation {
                     navigationBanner
@@ -63,25 +64,36 @@ struct ContentView: View {
                 } else {
                     searchHeader
                 }
-
                 Spacer(minLength: 0)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-                HStack(alignment: .bottom) {
-                    Spacer()
-                    if panel == .explore || panel == .navigation {
-                        sideColumn
-                            .transition(.opacity)
-                    }
+            // Right layer: side buttons, kept below the top bar.
+            HStack {
+                Spacer()
+                if panel == .explore || panel == .navigation {
+                    sideColumn
+                        .transition(.opacity)
                 }
+            }
+            .padding(.horizontal)
+            .padding(.top, panel == .navigation ? 260 : 150)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
+            // Bottom layer: tab bar, place card, route panel or navigation bar.
+            VStack {
+                Spacer(minLength: 0)
                 bottomPanel
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: panel)
-            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: placeExpanded)
-            .animation(.easeOut(duration: 0.2), value: results.count)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: panel)
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: placeExpanded)
+        .animation(.easeOut(duration: 0.2), value: results.count)
         .overlay {
             if placeExpanded, let place {
                 expandedPlace(place)
@@ -240,7 +252,7 @@ struct ContentView: View {
             .padding(14)
             .padding(.trailing, 60)   // keep clear of the right-side buttons
         }
-        .frame(maxHeight: 440)
+        .frame(maxHeight: 520)
         .glassCard(radius: 26)
     }
 
