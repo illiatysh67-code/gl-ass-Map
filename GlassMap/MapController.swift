@@ -245,7 +245,11 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         isNavigating = true
         stepIndex = firstInstructionIndex(in: routes[selectedRouteIndex])
         spokenSteps.removeAll()
+        #if os(iOS)
         mapView.setUserTrackingMode(.followWithHeading, animated: true)
+        #else
+        mapView.setUserTrackingMode(.follow, animated: true)
+        #endif
         #if os(iOS)
         configureAudioSession()
         locationManager.allowsBackgroundLocationUpdates = true
