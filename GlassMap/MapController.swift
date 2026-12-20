@@ -124,6 +124,17 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         mapView.setCamera(camera, animated: animated)
     }
 
+    func zoom(by factor: Double) {
+        let camera = mapView.camera
+        let distance = max(150, camera.centerCoordinateDistance * factor)
+        mapView.setCamera(
+            MKMapCamera(lookingAtCenter: mapView.centerCoordinate,
+                        fromDistance: distance,
+                        pitch: camera.pitch,
+                        heading: camera.heading),
+            animated: true)
+    }
+
     func resetNorth() {
         let camera = MKMapCamera(
             lookingAtCenter: mapView.centerCoordinate,

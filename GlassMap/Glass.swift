@@ -58,3 +58,21 @@ struct GlassGroup<Content: View>: View {
         }
     }
 }
+
+extension View {
+    /// Shows a sheet over a blurred, frosted version of the map.
+    @ViewBuilder
+    func glassSheet() -> some View {
+        #if os(iOS)
+        if #available(iOS 16.4, *) {
+            self
+                .presentationBackground(.ultraThinMaterial)
+                .presentationDetents([.medium, .large])
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+}

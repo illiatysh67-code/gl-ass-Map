@@ -38,6 +38,7 @@ struct SettingsView: View {
                     LabeledContent("Version", value: "1.0")
                 }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
