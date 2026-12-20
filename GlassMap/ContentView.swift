@@ -1,6 +1,19 @@
 import SwiftUI
 import MapKit
 
+/// Hashable travel modes for the Picker (MKDirectionsTransportType is not Hashable).
+enum TravelMode: String, CaseIterable, Hashable {
+    case drive, transit, walk
+
+    var transport: MKDirectionsTransportType {
+        switch self {
+        case .drive: return .automobile
+        case .transit: return .transit
+        case .walk: return .walking
+        }
+    }
+}
+
 struct ContentView: View {
     @State private var controller = MapController()
 
@@ -16,7 +29,7 @@ struct ContentView: View {
     @State private var routes: [MKRoute] = []
     @State private var routeIndex = 0
     @State private var routeError: String?
-    @State private var transport: MKDirectionsTransportType = .automobile
+    @State private var travelMode: TravelMode = .drive
     @State private var navigation: NavigationState?
     @State private var weather: WeatherInfo?
     @State private var pitch: Double = 60
@@ -52,7 +65,7 @@ struct ContentView: View {
         .onChange(of: showBuildings) { value in controller.setBuildings(value) }
         .onChange(of: voiceGuidance) { value in controller.voiceEnabled = value }
         .onChange(of: pitch) { value in controller.setPitch(value, animated: false) }
-        .onChange(of: transport) { _ in
+        .onChange(of: travelMode) { _ in
             if let place { requestRoutes(place) }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
@@ -294,10 +307,10 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
             }
 
-            Picker("Mode", selection: $transport) {
-                Label("Drive", systemImage: "car.fill").tag(MKDirectionsTransportType.automobile)
-                Label("Transit", systemImage: "tram.fill").tag(MKDirectionsTransportType.transit)
-                Label("Walk", systemImage: "figure.walk").tag(MKDirectionsTransportType.walking)
+            Picker("Mode", selection: $travelMode) {
+                Label("Drive", systemImage: "car.fill").tag(TravelMode.drive)
+                Label("Transit", systemImage: "tram.fill").tag(TravelMode.transit)
+                Label("Walk", systemImage: "figure.walk").tag(TravelMode.walk)
             }
             .pickerStyle(.segmented)
 
@@ -425,7 +438,7 @@ struct ContentView: View {
 
     private func requestRoutes(_ item: MKMapItem) {
         routeError = nil
-        controller.requestRoutes(to: item, transport: transport)
+        controller.requestRoutes(to: item, transport: travelMode.transport)
     }
 
     private func startNavigation() {

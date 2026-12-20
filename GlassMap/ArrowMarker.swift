@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 #if os(iOS)
 import UIKit
@@ -8,34 +8,22 @@ import AppKit
 typealias PlatformImage = NSImage
 #endif
 
-/// Glass-styled light blue arrow used as the user's location marker.
-struct ArrowMarker: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(.ultraThinMaterial)
-                .overlay(Circle().fill(Theme.accent.opacity(0.35)))
-                .frame(width: 56, height: 56)
-            Image(systemName: "location.north.fill")
-                .font(.system(size: 28, weight: .bold))
-                .foregroundStyle(
-                    LinearGradient(colors: [.white, Theme.accent],
-                                   startPoint: .top, endPoint: .bottom)
-                )
-                .shadow(color: Theme.accent.opacity(0.9), radius: 6)
-        }
-        .frame(width: 56, height: 56)
-    }
-}
-
+/// Light blue location arrow for the user's position.
+/// Built from an SF Symbol with a palette, so it needs no SwiftUI renderer
+/// (ImageRenderer is main-actor isolated and failed in the nonisolated map code).
 enum MarkerRenderer {
     static func arrowImage() -> PlatformImage? {
-        let renderer = ImageRenderer(content: ArrowMarker())
-        renderer.scale = 2
         #if os(iOS)
-        return renderer.uiImage
+        let accent = UIColor(red: 0.55, green: 0.80, blue: 1.0, alpha: 1)
+        let config = UIImage.SymbolConfiguration(pointSize: 30, weight: .bold)
+            .applying(UIImage.SymbolConfiguration(paletteColors: [.white, accent]))
+        return UIImage(systemName: "location.north.fill", withConfiguration: config)
         #else
-        return renderer.nsImage
+        let accent = NSColor(red: 0.55, green: 0.80, blue: 1.0, alpha: 1)
+        let config = NSImage.SymbolConfiguration(pointSize: 30, weight: .bold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.white, accent]))
+        return NSImage(systemSymbolName: "location.north.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
         #endif
     }
 }

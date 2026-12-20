@@ -311,7 +311,7 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         let points = polyline.points()
         var best = Double.greatestFiniteMagnitude
         for i in 0..<polyline.pointCount {
-            best = min(best, MKMetersBetweenMapPoints(point, points[i]))
+            best = min(best, point.distance(to: points[i]))
         }
         return best
     }
