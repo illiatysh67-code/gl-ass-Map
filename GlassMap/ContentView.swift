@@ -32,6 +32,7 @@ struct ContentView: View {
     @FocusState private var searchFocused: Bool
     @State private var results: [MKMapItem] = []
     @State private var place: MKMapItem?
+    @State private var placeExpanded = false
     @State private var routes: [MKRoute] = []
     @State private var routeIndex = 0
     @State private var routeError: String?
@@ -55,7 +56,7 @@ struct ContentView: View {
             MapCanvas(controller: controller)
                 .ignoresSafeArea()
 
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 if panel == .navigation {
                     navigationBanner
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -78,7 +79,14 @@ struct ContentView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             .animation(.spring(response: 0.3, dampingFraction: 0.85), value: panel)
-            .animation(.easeOut(duration: 0.2), value: searchFocused)
+            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: placeExpanded)
+            .animation(.easeOut(duration: 0.2), value: results.count)
+        }
+        .overlay {
+            if placeExpanded, let place {
+                expandedPlace(place)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
         .onAppear(perform: configure)
         .onChange(of: appearance) { value in controller.applyAppearance(value) }
@@ -105,7 +113,10 @@ struct ContentView: View {
         controller.onRoutes = { list, index in
             routes = list
             routeIndex = index
-            if !list.isEmpty { routeError = nil }
+            if !list.isEmpty {
+                routeError = nil
+                placeExpanded = false
+            }
         }
         controller.onRouteError = { message in routeError = message }
         controller.onNavigation = { state in navigation = state }
@@ -130,7 +141,7 @@ struct ContentView: View {
         controller.locateMe()
     }
 
-    // MARK: Top search bar (weather chip + text field)
+    // MARK: Top search bar: weather chip, text field, and quick chips always visible
 
     private var searchHeader: some View {
         VStack(spacing: 10) {
@@ -147,7 +158,7 @@ struct ContentView: View {
                     .focused($searchFocused)
                     .onSubmit { runSearch(query) }
 
-                if searchFocused || !query.isEmpty {
+                if searchFocused || !query.isEmpty || !results.isEmpty {
                     Button { stopSearch() } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title2)
@@ -159,14 +170,14 @@ struct ContentView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
             .contentShape(Rectangle())
             .onTapGesture { searchFocused = true }
             .glassCard(radius: 30)
 
             if !results.isEmpty {
                 resultsList
-            } else if searchFocused {
+            } else if panel == .explore {
                 quickChips
             }
         }
@@ -202,21 +213,24 @@ struct ContentView: View {
         }
     }
 
+    /// Search results: a tall glass list that reaches down toward the zoom buttons.
     private var resultsList: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(results, id: \.self) { item in
                     Button { select(item) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.name ?? "Place").font(.headline)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.name ?? "Place")
+                                .font(.headline)
                             if let subtitle = item.placemark.title {
                                 Text(subtitle)
-                                    .font(.caption)
+                                    .font(.subheadline)
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(2)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 12)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -224,60 +238,61 @@ struct ContentView: View {
                 }
             }
             .padding(14)
+            .padding(.trailing, 60)   // keep clear of the right-side buttons
         }
-        .frame(maxHeight: 300)
-        .glassCard()
+        .frame(maxHeight: 440)
+        .glassCard(radius: 26)
     }
 
-    // MARK: Right-side column: compass, zoom, 3D slider, map style, locate
+    // MARK: Right-side column: compass, zoom, 3D slider, layers, locate, search
 
     private var sideColumn: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             Button { controller.resetNorth() } label: {
                 Text("N")
                     .font(.title3.bold())
                     .foregroundStyle(.red)
                     .rotationEffect(.degrees(-heading))
                     .animation(.easeOut(duration: 0.2), value: heading)
-                    .frame(width: 54, height: 54)
+                    .frame(width: 50, height: 50)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .glassCard(radius: 27, interactive: true)
+            .glassCard(radius: 25, interactive: true)
 
             VStack(spacing: 0) {
                 Button { controller.zoom(by: 0.6) } label: {
                     Image(systemName: "plus")
                         .font(.title2.weight(.semibold))
-                        .frame(width: 60, height: 52)
+                        .frame(width: 56, height: 50)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                Divider().frame(width: 40)
+                Divider().frame(width: 36)
                 Button { controller.zoom(by: 1.6) } label: {
                     Image(systemName: "minus")
                         .font(.title2.weight(.semibold))
-                        .frame(width: 60, height: 52)
+                        .frame(width: 56, height: 50)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            .glassCard(radius: 26, interactive: true)
+            .glassCard(radius: 25, interactive: true)
 
-            VStack(spacing: 6) {
+            VStack(spacing: 4) {
                 Text("3D")
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
                 Slider(value: $pitch, in: 0...75)
-                    .frame(width: 140)
+                    .frame(width: 120)
                     .rotationEffect(.degrees(-90))
-                    .frame(width: 34, height: 140)
+                    .frame(width: 32, height: 120)
                 Text("\(Int(pitch))°")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 10)
-            .glassCard(radius: 22)
+            .padding(.vertical, 8)
+            .glassCard(radius: 20)
 
             Menu {
                 ForEach(MapStyleOption.all) { style in
@@ -286,20 +301,29 @@ struct ContentView: View {
             } label: {
                 Image(systemName: "square.2.layers.3d")
                     .font(.title2)
-                    .frame(width: 54, height: 54)
+                    .frame(width: 50, height: 50)
                     .contentShape(Rectangle())
             }
-            .glassCard(radius: 27, interactive: true)
+            .glassCard(radius: 25, interactive: true)
 
             Button { controller.locateMe() } label: {
                 Image(systemName: "location.fill")
                     .font(.title2)
                     .foregroundStyle(Theme.accent)
-                    .frame(width: 54, height: 54)
+                    .frame(width: 50, height: 50)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .glassCard(radius: 27, interactive: true)
+            .glassCard(radius: 25, interactive: true)
+
+            Button { searchFocused = true } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.title2.weight(.semibold))
+                    .frame(width: 50, height: 50)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .glassCard(radius: 25, interactive: true)
         }
     }
 
@@ -323,30 +347,17 @@ struct ContentView: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
-    /// Bigger iOS 26-style tab pill plus a round search button, both Liquid Glass.
+    /// Smaller iOS 26-style tab pill.
     private var tabRow: some View {
         HStack {
-            GlassGroup(spacing: 12) {
-                HStack(spacing: 12) {
-                    HStack(spacing: 6) {
-                        tabButton("Explore", "map.fill", selected: true) {}
-                        tabButton("Settings", "gearshape.fill", selected: false) {
-                            showSettings = true
-                        }
-                    }
-                    .padding(6)
-                    .glassCard(radius: 32, interactive: true)
-
-                    Button { searchFocused = true } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 22, weight: .semibold))
-                            .frame(width: 66, height: 66)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassCard(radius: 33, interactive: true)
+            HStack(spacing: 4) {
+                tabButton("Explore", "map.fill", selected: true) {}
+                tabButton("Settings", "gearshape.fill", selected: false) {
+                    showSettings = true
                 }
             }
+            .padding(5)
+            .glassCard(radius: 28, interactive: true)
             Spacer()
         }
     }
@@ -354,20 +365,21 @@ struct ContentView: View {
     private func tabButton(_ title: String, _ icon: String, selected: Bool,
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                 Text(title)
-                    .font(.caption.weight(.medium))
+                    .font(.caption2.weight(.medium))
             }
             .foregroundStyle(selected ? Theme.accent : Color.secondary)
-            .frame(width: 112, height: 60)
+            .frame(width: 96, height: 50)
             .background(selected ? Theme.accent.opacity(0.18) : Color.clear, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
 
+    /// Compact place card. Tap the title area to expand it to full screen.
     private func placeCard(_ item: MKMapItem) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -379,23 +391,83 @@ struct ContentView: View {
                         Text(address)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                            .lineLimit(1)
                     }
                 }
                 Spacer()
+                Image(systemName: "chevron.up")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { placeExpanded = true }
+
+            HStack(spacing: 10) {
+                Button { requestRoutes(item) } label: {
+                    Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                        .font(.headline)
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                }
+                .background(Theme.accent, in: Capsule())
+                .buttonStyle(.plain)
+
                 Button { clearAll() } label: {
-                    Image(systemName: "xmark.circle.fill").font(.title)
-                        .frame(width: 40, height: 40)
+                    Image(systemName: "xmark")
+                        .font(.headline)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .glassCard(radius: 22, interactive: true)
+            }
+        }
+        .padding(16)
+        .glassCard()
+    }
+
+    /// Full-screen place details. The X minimizes it back to the compact card.
+    private func expandedPlace(_ item: MKMapItem) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.name ?? "Place")
+                        .font(.title.bold())
+                    if let address = item.placemark.title {
+                        Text(address)
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Button { placeExpanded = false } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+            }
+
+            if let phone = item.phoneNumber {
+                Label(phone, systemImage: "phone.fill")
+                    .font(.body)
+            }
+            if let url = item.url {
+                Link(destination: url) {
+                    Label("Website", systemImage: "safari")
+                        .font(.body)
+                }
             }
             if let routeError {
                 Text(routeError)
                     .font(.caption)
                     .foregroundStyle(.red)
             }
+
             Button { requestRoutes(item) } label: {
                 Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
                     .font(.headline)
@@ -406,9 +478,15 @@ struct ContentView: View {
             }
             .background(Theme.accent, in: Capsule())
             .buttonStyle(.plain)
+
+            Spacer(minLength: 0)
         }
-        .padding(18)
-        .glassCard()
+        .padding(22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .glassCard(radius: 32)
+        .padding(.horizontal, 8)
+        .padding(.top, 60)
+        .padding(.bottom, 8)
     }
 
     private var routePanel: some View {
@@ -419,7 +497,7 @@ struct ContentView: View {
                     .lineLimit(1)
                 Spacer()
                 Button { clearAll() } label: {
-                    Image(systemName: "xmark.circle.fill").font(.title)
+                    Image(systemName: "xmark.circle.fill").font(.title2)
                         .frame(width: 40, height: 40)
                         .contentShape(Rectangle())
                 }
@@ -555,6 +633,7 @@ struct ContentView: View {
         query = trimmed
         searchFocused = false
         place = nil
+        placeExpanded = false
         routes = []
         controller.clearRoute()
         controller.search(trimmed)
@@ -562,6 +641,7 @@ struct ContentView: View {
 
     private func select(_ item: MKMapItem) {
         place = item
+        placeExpanded = false
         results = []
         searchFocused = false
         routeError = nil
@@ -578,6 +658,7 @@ struct ContentView: View {
         searchFocused = false
         results = []
         place = nil
+        placeExpanded = false
         routes = []
         routeError = nil
         controller.stopNavigation()
