@@ -260,9 +260,18 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
 
     // MARK: Navigation
 
+    /// Size of the location arrow in points: small while exploring, larger while navigating.
+    private var markerSize: CGFloat { isNavigating ? 64 : 36 }
+
+    func updateUserMarker() {
+        let size = markerSize
+        mapView.view(for: mapView.userLocation)?.frame = CGRect(x: 0, y: 0, width: size, height: size)
+    }
+
     func startNavigation() {
         guard routes.indices.contains(selectedRouteIndex) else { return }
         isNavigating = true
+        updateUserMarker()
         stepIndex = firstInstructionIndex(in: routes[selectedRouteIndex])
         spokenSteps.removeAll()
         #if os(iOS)
@@ -287,6 +296,7 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
 
     func stopNavigation() {
         isNavigating = false
+        updateUserMarker()
         spokenSteps.removeAll()
         destinationItem = nil
         speaker.stopSpeaking(at: .immediate)
@@ -451,6 +461,8 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         view.annotation = annotation
         view.image = arrowImage
         view.canShowCallout = false
+        let size = markerSize
+        view.frame = CGRect(x: 0, y: 0, width: size, height: size)
         return view
     }
 }
