@@ -10,29 +10,51 @@ struct GlassCard: ViewModifier {
     @AppStorage("liquidGlass") private var liquidGlass = true
     var radius: CGFloat = 22
     var tinted = false
+    var interactive = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 26.0, macOS 26.0, *), liquidGlass {
-            if tinted {
-                content.glassEffect(.regular.tint(Theme.accent), in: .rect(cornerRadius: radius))
-            } else {
-                content.glassEffect(.regular, in: .rect(cornerRadius: radius))
-            }
+            content.glassEffect(makeGlass(), in: .rect(cornerRadius: radius))
         } else {
             content
                 .background(.ultraThinMaterial,
                             in: RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(tinted ? Theme.accent : Color.clear, lineWidth: 1)
+                        .strokeBorder(tinted ? Theme.accent : Color.white.opacity(0.12), lineWidth: 1)
                 )
         }
+    }
+
+    @available(iOS 26.0, macOS 26.0, *)
+    private func makeGlass() -> Glass {
+        var glass: Glass = .regular
+        if tinted { glass = glass.tint(Theme.accent) }
+        if interactive { glass = glass.interactive() }
+        return glass
     }
 }
 
 extension View {
-    func glassCard(radius: CGFloat = 22, tinted: Bool = false) -> some View {
-        modifier(GlassCard(radius: radius, tinted: tinted))
+    func glassCard(radius: CGFloat = 22, tinted: Bool = false, interactive: Bool = false) -> some View {
+        modifier(GlassCard(radius: radius, tinted: tinted, interactive: interactive))
+    }
+}
+
+/// Groups nearby glass elements so they blend like iOS 26 controls.
+struct GlassGroup<Content: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder var content: () -> Content
+
+    @ViewBuilder
+    var body: some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
     }
 }

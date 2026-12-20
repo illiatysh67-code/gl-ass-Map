@@ -19,7 +19,6 @@ struct MapStyleOption: Identifiable {
         MapStyleOption(id: "satellite", title: "Satellite", type: .satellite),
         MapStyleOption(id: "hybrid", title: "Hybrid", type: .hybrid),
         MapStyleOption(id: "flyover", title: "3D Flyover", type: .satelliteFlyover),
-        MapStyleOption(id: "hybridFlyover", title: "Hybrid 3D", type: .hybridFlyover)
     ]
 }
 
@@ -49,6 +48,7 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
     var onRouteError: ((String) -> Void)?
     var onNavigation: ((NavigationState?) -> Void)?
     var onLocation: ((CLLocation) -> Void)?
+    var onHeading: ((Double) -> Void)?
 
     private(set) var routes: [MKRoute] = []
     private(set) var selectedRouteIndex = 0
@@ -66,7 +66,7 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
     override init() {
         super.init()
         mapView.delegate = self
-        mapView.showsCompass = true
+        mapView.showsCompass = false   // our own compass button sits in the side column
         mapView.showsScale = true
         mapView.showsBuildings = true
         mapView.showsUserLocation = true
@@ -124,6 +124,15 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         mapView.setCamera(camera, animated: animated)
     }
 
+    func resetNorth() {
+        let camera = MKMapCamera(
+            lookingAtCenter: mapView.centerCoordinate,
+            fromDistance: mapView.camera.centerCoordinateDistance,
+            pitch: mapView.camera.pitch,
+            heading: 0)
+        mapView.setCamera(camera, animated: true)
+    }
+
     func locateMe() {
         mapView.setUserTrackingMode(.follow, animated: true)
     }
@@ -154,7 +163,7 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         let pin = pin(for: item)
         mapView.addAnnotation(pin)
         mapView.setCamera(
-            MKMapCamera(lookingAtCenter: pin.coordinate, fromDistance: 1500, pitch: 60, heading: 0),
+            MKMapCamera(lookingAtCenter: pin.coordinate, fromDistance: 900, pitch: 60, heading: 0),
             animated: true)
     }
 
@@ -252,6 +261,12 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         #endif
         #if os(iOS)
         configureAudioSession()
+        if let loc = lastLocation {
+            mapView.setCamera(
+                MKMapCamera(lookingAtCenter: loc.coordinate, fromDistance: 350, pitch: 60,
+                            heading: max(loc.course, 0)),
+                animated: true)
+        }
         locationManager.allowsBackgroundLocationUpdates = true
         locationManager.pausesLocationUpdatesAutomatically = false
         locationManager.showsBackgroundLocationIndicator = true
@@ -387,6 +402,10 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
         if !didReportLocation {
             didReportLocation = true
             onLocation?(location)
+            mapView.setCamera(
+                MKMapCamera(lookingAtCenter: location.coordinate, fromDistance: 700, pitch: 45, heading: 0),
+                animated: true)
+            mapView.setUserTrackingMode(.follow, animated: true)
         }
         guard isNavigating else { return }
         advanceStep()
@@ -395,6 +414,11 @@ final class MapController: NSObject, MKMapViewDelegate, CLLocationManagerDelegat
     }
 
     // MARK: MKMapViewDelegate
+
+    func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        onHeading?(mapView.camera.heading)
+    }
+
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
         let renderer = MKPolylineRenderer(overlay: overlay)
