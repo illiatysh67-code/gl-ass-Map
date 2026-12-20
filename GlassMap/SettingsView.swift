@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("mapStyle") private var mapStyle = "standard"
     @AppStorage("showTraffic") private var showTraffic = false
     @AppStorage("showBuildings") private var showBuildings = true
+    @AppStorage("voiceGuidance") private var voiceGuidance = true
     @AppStorage("liquidGlass") private var liquidGlass = true
 
     var body: some View {
@@ -24,6 +25,7 @@ struct SettingsView: View {
                     }
                     Toggle("Traffic", isOn: $showTraffic)
                     Toggle("3D Buildings", isOn: $showBuildings)
+                    Toggle("Voice Directions", isOn: $voiceGuidance)
                 }
                 Section {
                     Toggle("Liquid Glass", isOn: $liquidGlass)
